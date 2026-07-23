@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Registro Campi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --bg:#EDE7DA;
+    --surface:#FBF8F2;
+    --surface-2:#F2EBDD;
+    --ink:#2A241D;
+    --ink-soft:#6B6255;
+    --line:#D9D0BE;
+    --wine:#6E2440;
+    --wine-soft:#F1DDE4;
+    --vine:#45613A;
+    --vine-soft:#DCE6D4;
+    --ochre:#A8763A;
+    --ochre-soft:#EFE0C9;
+    --radius:10px;
+    --shadow:0 2px 10px rgba(42,36,29,0.10);
+    --font-display:'Fraunces', serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:76px;
+  }
+  ::selection{background:var(--wine-soft);}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  a{color:inherit;}
+
+  /* Header */
+  header.app-header{
+    position:sticky; top:0; z-index:20;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+    padding:16px 18px 12px;
+  }
+  .brand{display:flex; align-items:baseline; gap:8px;}
+  .brand .mark{
+    width:10px;height:10px;border-radius:2px;
+    background:var(--wine);
+    display:inline-block;
+    transform:rotate(45deg);
+    flex:none;
+  }
+  .brand h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:22px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .view-title{
+    font-family:var(--font-mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--ink-soft);
+    margin-top:4px;
+  }
+
+  main{max-width:720px; margin:0 auto; padding:16px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* Search + add row */
+  .toolbar{display:flex; gap:8px; margin-bottom:14px;}
+  .search-input{
+    flex:1;
+    padding:11px 13px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:var(--surface);
+    font-size:14px;
+    color:var(--ink);
+  }
+  .search-input:focus{outline:2px solid var(--wine); outline-offset:1px;}
+  .btn{
+    border:none;
+    border-radius:var(--radius);
+    padding:11px 16px;
+    font-size:14px;
+    font-weight:600;
+    background:var(--surface-2);
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .btn:focus-visible{outline:2px solid var(--wine); outline-offset:2px;}
+  .btn-primary{background:var(--wine); color:#fff; border-color:var(--wine);}
+  .btn-primary:hover{background:#5b1c34;}
+  .btn-ghost{background:transparent; border-color:transparent; color:var(--ink-soft); padding:8px 10px;}
+  .btn-danger{color:#8a2c2c;}
+  .btn-sm{padding:7px 11px; font-size:13px;}
+  .btn-icon{width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; flex:none;}
+
+  /* Client cards */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:14px 16px;
+    margin-bottom:10px;
+  }
+  .client-card{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .client-card:hover{border-color:var(--wine);}
+  .client-name{font-family:var(--font-display); font-weight:600; font-size:17px;}
+  .client-sub{font-size:13px; color:var(--ink-soft); margin-top:2px;}
+  .tags{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+  .tag{
+    display:inline-flex; align-items:center; gap:5px;
+    font-family:var(--font-mono); font-size:11px;
+    padding:3px 8px; border-radius:20px;
+  }
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot-wine{background:var(--wine);} .tag-wine{background:var(--wine-soft); color:var(--wine);}
+  .dot-vine{background:var(--vine);} .tag-vine{background:var(--vine-soft); color:var(--vine);}
+  .dot-ochre{background:var(--ochre);} .tag-ochre{background:var(--ochre-soft); color:#7a5527;}
+  .ha-badge{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); white-space:nowrap;}
+  .chevron{color:var(--ink-soft); flex:none;}
+
+  .empty-state{
+    text-align:center; padding:50px 20px; color:var(--ink-soft);
+  }
+  .empty-state .glyph{font-size:28px; margin-bottom:10px;}
+  .empty-state p{font-size:14px; margin:4px 0;}
+
+  /* Client detail */
+  .detail-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .back-btn{display:flex; align-items:center; gap:6px; background:none; border:none; color:var(--ink-soft); font-size:14px; padding:6px 0;}
+  .detail-actions{display:flex; gap:6px;}
+  .info-grid{display:grid; grid-template-columns:1fr; gap:10px; font-size:14px;}
+  .info-row{display:flex; gap:10px;}
+  .info-label{font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-soft); width:120px; flex:none; padding-top:2px;}
+  .info-value{flex:1;}
+  .field-row{display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);}
+  .field-row:last-child{border-bottom:none;}
+  .field-name{font-weight:500; font-size:14px;}
+  .field-meta{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft);}
+
+  .section-label{
+    font-family:var(--font-mono); font-size:11px; text-transform:uppercase;
+    letter-spacing:0.1em; color:var(--ink-soft); margin:22px 0 10px;
+  }
+
+  /* Ledger stamp date badge */
+  .stamp{
+    font-family:var(--font-mono); font-size:11px; font-weight:600;
+    border:1px solid var(--ink-soft); border-radius:6px;
+    padding:4px 7px; text-align:center; color:var(--ink-soft);
+    min-width:46px; line-height:1.15;
+  }
+  .stamp .d{font-size:15px; color:var(--ink); display:block;}
+
+  .lavoro-item{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line);}
+  .lavoro-item:last-child{border-bottom:none;}
+  .lavoro-body{flex:1; min-width:0;}
+  .lavoro-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .lavoro-tipo{font-weight:600; font-size:14.5px;}
+  .lavoro-meta{font-size:12.5px; color:var(--ink-soft); margin-top:3px;}
+  .lavoro-note{font-size:13px; color:var(--ink-soft); margin-top:5px; font-style:italic;}
+  .lavoro-actions{display:flex; gap:4px; flex:none;}
+  .month-group-title{font-family:var(--font-display); font-weight:600; font-size:15px; margin:16px 0 4px; color:var(--wine);}
+
+  /* Calendar */
+  .cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .cal-nav .month-label{font-family:var(--font-display); font-weight:600; font-size:18px; text-transform:capitalize;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .cal-dow{font-family:var(--font-mono); font-size:10px; text-align:center; color:var(--ink-soft); padding-bottom:4px; text-transform:uppercase;}
+  .cal-day{
+    aspect-ratio:1; border-radius:8px; border:1px solid var(--line);
+    background:var(--surface); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3px; font-size:13px;
+    position:relative;
+  }
+  .cal-day.empty{background:transparent; border-color:transparent;}
+  .cal-day.today{border-color:var(--wine); border-width:2px;}
+  .cal-day.selected{background:var(--wine); color:#fff;}
+  .cal-day.selected .cal-dots .dot{outline:1px solid #fff;}
+  .cal-dots{display:flex; gap:2px;}
+  .cal-day-list{margin-top:18px;}
+  .day-heading{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;}
+
+  /* Riepilogo */
+  .period-row{display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid var(--line); background:var(--surface); border-radius:20px;
+    padding:7px 13px; font-size:13px; color:var(--ink-soft);
+  }
+  .chip.active{background:var(--wine); color:#fff; border-color:var(--wine);}
+  .summary-row{display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--line);}
+  .summary-row:last-child{border-bottom:none;}
+  .summary-name{font-weight:500; font-size:14px;}
+  .summary-nums{font-family:var(--font-mono); font-size:13px; color:var(--ink-soft); text-align:right;}
+  .totals-strip{display:flex; gap:10px; margin-bottom:18px;}
+  .stat-box{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px; text-align:center;}
+  .stat-num{font-family:var(--font-mono); font-size:22px; font-weight:600;}
+  .stat-lbl{font-size:11px; color:var(--ink-soft); margin-top:2px; text-transform:uppercase; letter-spacing:0.06em;}
+
+  /* Bottom nav */
+  nav.bottom-nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:30;
+    background:var(--surface); border-top:1px solid var(--line);
+    display:flex; padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    max-width:720px; margin:0 auto;
+  }
+  @media(min-width:760px){
+    nav.bottom-nav{left:50%; transform:translateX(-50%); right:auto; width:720px; border-left:1px solid var(--line); border-right:1px solid var(--line); border-radius:14px 14px 0 0;}
+  }
+  .nav-btn{
+    flex:1; background:none; border:none; display:flex; flex-direction:column;
+    align-items:center; gap:2px; padding:7px 2px; color:var(--ink-soft);
+    font-size:9.5px; border-radius:8px; white-space:nowrap;
+  }
+  .nav-btn.active{color:var(--wine);}
+  .nav-btn svg{width:18px; height:18px;}
+  .fab{
+    position:fixed; bottom:82px; right:calc(50% - 340px + 16px);
+    width:54px; height:54px; border-radius:50%; background:var(--wine); color:#fff;
+    border:none; font-size:26px; box-shadow:0 4px 14px rgba(110,36,64,0.4);
+    display:flex; align-items:center; justify-content:center; z-index:25;
+  }
+  @media(max-width:759px){ .fab{right:18px;} }
+
+  /* Modal */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(42,36,29,0.45);
+    z-index:50; align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.active{display:flex;}
+  .modal{
+    background:var(--surface); width:100%; max-width:720px; max-height:88vh;
+    overflow-y:auto; border-radius:16px 16px 0 0; padding:20px;
+  }
+  @media(min-width:760px){
+    .modal-overlay{align-items:center;}
+    .modal{border-radius:16px; max-height:85vh;}
+  }
+  .modal-header{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .modal-header h2{font-family:var(--font-display); font-size:19px; margin:0;}
+  .form-group{margin-bottom:13px;}
+  .form-group label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em;}
+  .form-group input, .form-group select, .form-group textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); font-size:14.5px; color:var(--ink);
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus{outline:2px solid var(--wine); outline-offset:1px;}
+  .form-row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  textarea{resize:vertical; min-height:56px;}
+  .campi-list{border:1px solid var(--line); border-radius:8px; padding:10px; background:var(--bg); margin-bottom:6px;}
+  .campo-entry{display:grid; grid-template-columns:1.4fr 0.8fr 1fr auto; gap:6px; margin-bottom:8px; align-items:center;}
+  .campo-entry input, .campo-entry select{padding:8px; font-size:13px;}
+  .remove-campo{background:none; border:none; color:#8a2c2c; font-size:18px; padding:0 4px;}
+  .add-campo-btn{font-size:13px; color:var(--wine); background:none; border:none; padding:4px 0; font-weight:600;}
+  .modal-footer{display:flex; gap:8px; margin-top:16px;}
+  .modal-footer .btn{flex:1;}
+
+  .loading-msg{text-align:center; padding:60px 20px; color:var(--ink-soft); font-size:14px;}
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:20px;
+    font-size:13px; z-index:60; opacity:0; transition:opacity 0.25s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  /* Documenti */
+  .doc-form{display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:16px;}
+  .doc-sheet{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow);
+  }
+  .doc-head{display:flex; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:2px solid var(--ink); margin-bottom:14px;}
+  .doc-head h3{font-family:var(--font-display); font-size:17px; margin:0 0 4px;}
+  .doc-head .doc-meta{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); text-align:right;}
+  .doc-table{width:100%; border-collapse:collapse; font-size:13px;}
+  .doc-table th{
+    text-align:left; font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase;
+    letter-spacing:0.05em; color:var(--ink-soft); border-bottom:1px solid var(--ink); padding:6px 4px;
+  }
+  .doc-table td{padding:8px 4px; border-bottom:1px solid var(--line);}
+  .doc-table td.num, .doc-table th.num{text-align:right; font-family:var(--font-mono);}
+  .doc-warn{color:var(--ochre); font-size:11px;}
+  .doc-totals{margin-top:14px; margin-left:auto; width:220px;}
+  .doc-totals .drow{display:flex; justify-content:space-between; padding:4px 0; font-size:13.5px;}
+  .doc-totals .dtot{font-weight:700; border-top:1px solid var(--ink); margin-top:4px; padding-top:8px; font-size:16px;}
+  .doc-actions{display:flex; gap:8px; margin-top:16px;}
+  .doc-actions .btn{flex:1;}
+  .doc-empty{text-align:center; padding:40px 20px; color:var(--ink-soft);}
+
+  /* Impostazioni / tariffario */
+  .tariffa-row{display:grid; grid-template-columns:1fr 1fr 0.7fr 0.7fr auto; gap:6px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line);}
+  .tariffa-row:last-child{border-bottom:none;}
+  .tariffa-row input, .tariffa-row select{padding:7px; font-size:12.5px; border:1px solid var(--line); border-radius:6px; background:var(--bg);}
+
+  /* Campo geo */
+  .campo-entry-block{border-bottom:1px dashed var(--line); padding-bottom:10px; margin-bottom:10px;}
+  .campo-entry-block:last-child{border-bottom:none; margin-bottom:0;}
+  .campo-geo-row{display:flex; gap:6px; margin-top:6px;}
+  .campo-geo-row input{flex:1; padding:8px; font-size:13px; border:1px solid var(--line); border-radius:6px; background:var(--surface);}
+  .campo-mappa{white-space:nowrap; flex:none;}
+  .campo-geo-link{font-size:12px; margin-top:5px;}
+  .campo-geo-link a{color:var(--vine); font-weight:600;}
+  .field-geo{font-size:12px; color:var(--ink-soft); margin-top:3px;}
+  .field-geo a{color:var(--vine); font-weight:600;}
+
+  /* Modal mappa */
+  #modalMappa{z-index:55;}
+  .map-search{display:flex; gap:6px; margin-bottom:8px;}
+  .map-search input{flex:1; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--bg); font-size:14px;}
+  #mapSearchResults{margin-bottom:8px;}
+  .map-result{
+    padding:8px 10px; font-size:13px; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface-2); margin-bottom:4px; cursor:pointer;
+  }
+  .map-result:hover{border-color:var(--wine);}
+  #leafletMap{height:320px; border-radius:10px; border:1px solid var(--line); z-index:1;}
+  .map-toolbar{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:10px 0;}
+  .map-area-info{font-family:var(--font-mono); font-size:12.5px; color:var(--vine); font-weight:600; margin-left:auto;}
+  .map-hint{font-size:12px; color:var(--ink-soft); margin:4px 0 10px;}
+
+  @media print{
+    header.app-header, nav.bottom-nav, .fab, .toolbar, .doc-form, .doc-actions{display:none !important;}
+    body{padding-bottom:0; background:#fff;}
+    main{max-width:100%; padding:0;}
+    .view{display:none !important;}
+    .view.printing{display:block !important;}
+    .doc-sheet{box-shadow:none; border:none; padding:0;}
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand"><span class="mark"></span><h1>Registro Campi</h1></div>
+  <div class="view-title" id="viewTitle">Clienti</div>
+</header>
+
+<main>
+  <!-- CLIENTI -->
+  <section class="view active" id="view-clienti">
+    <div class="toolbar">
+      <input type="text" class="search-input" id="clientSearch" placeholder="Cerca cliente o comune...">
+      <button class="btn btn-primary" id="btnNuovoCliente">+ Cliente</button>
+    </div>
+    <div id="clientList"></div>
+  </section>
+
+  <!-- CLIENT DETAIL -->
+  <section class="view" id="view-clientDetail">
+    <div class="detail-header">
+      <button class="back-btn" id="btnBackToClienti">&larr; Clienti</button>
+      <div class="detail-actions">
+        <button class="btn btn-ghost btn-icon" id="btnEditClient" title="Modifica cliente">&#9998;</button>
+        <button class="btn btn-ghost btn-icon btn-danger" id="btnDeleteClient" title="Elimina cliente">&#128465;</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="client-name" id="cdNome"></div>
+      <div class="info-grid" style="margin-top:12px;">
+        <div class="info-row"><div class="info-label">Telefono</div><div class="info-value" id="cdTelefono"></div></div>
+        <div class="info-row"><div class="info-label">Indirizzo ditta</div><div class="info-value" id="cdIndirizzoDitta"></div></div>
+        <div class="info-row"><div class="info-label">Terreni</div><div class="info-value" id="cdIndirizzoTerreni"></div></div>
+      </div>
+    </div>
+    <div class="section-label">Campi / colture</div>
+    <div class="card" id="cdCampiCard"></div>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px;" id="btnRegistraLavoro">+ Registra lavoro per questo cliente</button>
+    <div class="section-label">Calendario lavori</div>
+    <div id="cdLavori"></div>
+  </section>
+
+  <!-- CALENDARIO -->
+  <section class="view" id="view-calendario">
+    <div class="cal-nav">
+      <button class="btn btn-ghost btn-icon" id="btnPrevMonth">&#8592;</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button class="btn btn-ghost btn-icon" id="btnNextMonth">&#8594;</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-day-list" id="calDayList"></div>
+  </section>
+
+  <!-- RIEPILOGO -->
+  <section class="view" id="view-riepilogo">
+    <div class="period-row" id="periodRow"></div>
+    <div class="totals-strip" id="totalsStrip"></div>
+    <div class="section-label">Ore ed ettari per cliente</div>
+    <div class="card" id="riepClienti"></div>
+    <div class="section-label">Per coltura</div>
+    <div class="card" id="riepColture"></div>
+  </section>
+
+  <!-- DOCUMENTI -->
+  <section class="view" id="view-documenti">
+    <div class="doc-form">
+      <div class="form-row2">
+        <div class="form-group" style="margin-bottom:0;"><label>Cliente</label><select id="docCliente"></select></div>
+        <div class="form-group" style="margin-bottom:0;"><label>IVA %</label><input type="number" id="docIva" value="0" min="0" step="1"></div>
+      </div>
+      <div class="form-row2">
+        <div class="form-group" style="margin-bottom:0;"><label>Dal</label><input type="date" id="docDa"></div>
+        <div class="form-group" style="margin-bottom:0;"><label>Al</label><input type="date" id="docA"></div>
+      </div>
+      <button class="btn btn-primary" id="btnGeneraDoc">Genera documento</button>
+    </div>
+    <div id="docResult"></div>
+  </section>
+
+  <!-- IMPOSTAZIONI -->
+  <section class="view" id="view-impostazioni">
+    <div class="section-label">Dati azienda (intestazione documenti)</div>
+    <div class="card">
+      <div class="form-group"><label>Ragione sociale</label><input type="text" id="azRagioneSociale" placeholder="Azienda Agricola..."></div>
+      <div class="form-row2">
+        <div class="form-group"><label>P.IVA / C.F.</label><input type="text" id="azPiva"></div>
+        <div class="form-group"><label>Telefono</label><input type="text" id="azTelefono"></div>
+      </div>
+      <div class="form-group"><label>Indirizzo</label><input type="text" id="azIndirizzo"></div>
+      <button class="btn btn-primary" id="btnSalvaAzienda">Salva dati azienda</button>
+    </div>
+
+    <div class="section-label">Tariffario</div>
+    <div class="card">
+      <div id="tariffaList"></div>
+      <button type="button" class="add-campo-btn" id="btnAddTariffa">+ Aggiungi voce di tariffa</button>
+    </div>
+    <p style="font-size:12px; color:var(--ink-soft); padding:0 4px;">Ogni voce collega una coltura + tipo di lavoro a un prezzo per ora, ettaro o mq. Viene usata per generare i documenti in automatico.</p>
+  </section>
+</main>
+
+<button class="fab" id="fabNuovoLavoro" title="Nuovo lavoro">+</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="clienti">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>
+    Clienti
+  </button>
+  <button class="nav-btn" data-view="calendario">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+    Calendario
+  </button>
+  <button class="nav-btn" data-view="riepilogo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V10M12 19V5M20 19v-7"/></svg>
+    Riepilogo
+  </button>
+  <button class="nav-btn" data-view="documenti">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>
+    Documenti
+  </button>
+  <button class="nav-btn" data-view="impostazioni">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg>
+    Impostaz.
+  </button>
+</nav>
+
+<!-- MODAL CLIENTE -->
+<div class="modal-overlay" id="modalCliente">
+  <div class="modal">
+    <div class="modal-header"><h2 id="modalClienteTitle">Nuovo cliente</h2><button class="btn btn-ghost btn-icon" data-close="modalCliente">&times;</button></div>
+    <form id="formCliente">
+      <div class="form-row2">
+        <div class="form-group"><label>Nome</label><input type="text" id="fNome" required></div>
+        <div class="form-group"><label>Cognome</label><input type="text" id="fCognome" required></div>
+      </div>
+      <div class="form-group"><label>Telefono</label><input type="tel" id="fTelefono" placeholder="333 1234567"></div>
+      <div class="form-group"><label>Indirizzo ditta / sede</label><input type="text" id="fIndirizzoDitta" placeholder="Via, comune"></div>
+      <div class="form-group">
+        <label>Terreni / campi e colture</label>
+        <div class="campi-list" id="campiList"></div>
+        <button type="button" class="add-campo-btn" id="btnAddCampo">+ Aggiungi terreno</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalCliente">Annulla</button>
+        <button type="submit" class="btn btn-primary">Salva cliente</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL LAVORO -->
+<div class="modal-overlay" id="modalLavoro">
+  <div class="modal">
+    <div class="modal-header"><h2 id="modalLavoroTitle">Nuovo lavoro</h2><button class="btn btn-ghost btn-icon" data-close="modalLavoro">&times;</button></div>
+    <form id="formLavoro">
+      <div class="form-group"><label>Cliente</label><select id="fCliente" required></select></div>
+      <div class="form-row2">
+        <div class="form-group"><label>Data</label><input type="date" id="fData" required></div>
+        <div class="form-group"><label>Ore impiegate</label><input type="number" id="fOre" step="0.5" min="0" required></div>
+      </div>
+      <div class="form-group"><label>Campo (opzionale)</label><select id="fCampo"><option value="">— Nessuno / manuale —</option></select></div>
+      <div class="form-row2">
+        <div class="form-group"><label>Coltura</label><input type="text" id="fColtura" list="colturaList" required></div>
+        <div class="form-group"><label>Tipo di lavoro</label><input type="text" id="fTipoLavoro" list="tipoLavoroList" required></div>
+      </div>
+      <div class="form-row2">
+        <div class="form-group"><label>Ettari lavorati</label><input type="number" id="fEttari" step="0.01" min="0"></div>
+        <div class="form-group"><label>Oppure mq</label><input type="number" id="fMq" step="1" min="0"></div>
+      </div>
+      <div class="form-group"><label>Note</label><textarea id="fNote" placeholder="Dettagli, macchina usata, condizioni..."></textarea></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close="modalLavoro">Annulla</button>
+        <button type="submit" class="btn btn-primary">Salva lavoro</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL MAPPA -->
+<div class="modal-overlay" id="modalMappa">
+  <div class="modal">
+    <div class="modal-header"><h2>Posizione terreno</h2><button class="btn btn-ghost btn-icon" data-close="modalMappa">&times;</button></div>
+    <div class="map-search">
+      <input type="text" id="mapSearchInput" placeholder="Cerca indirizzo o localit&agrave;...">
+      <button type="button" class="btn btn-sm" id="btnMapSearch">Cerca</button>
+    </div>
+    <div id="mapSearchResults"></div>
+    <div id="leafletMap"></div>
+    <div class="map-toolbar">
+      <button type="button" class="chip active" id="btnModePunto">&#128205; Punto</button>
+      <button type="button" class="chip" id="btnModeArea">&#9186; Disegna area</button>
+      <button type="button" class="chip" id="btnUndoPoint">Annulla punto</button>
+      <button type="button" class="chip" id="btnClearArea">Cancella area</button>
+      <span class="map-area-info" id="mapAreaInfo"></span>
+    </div>
+    <div class="map-hint" id="mapHint">Tocca la mappa per posizionare il punto del terreno.</div>
+    <div class="form-group"><label>Link Google Maps (generato dal punto, modificabile)</label><input type="text" id="mapLinkInput" placeholder="https://www.google.com/maps?q=..."></div>
+    <div class="modal-footer">
+      <button type="button" class="btn" data-close="modalMappa">Annulla</button>
+      <button type="button" class="btn btn-primary" id="btnSaveMap">Salva posizione</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="colturaList">
+  <option value="Radicchio">
+  <option value="Uva">
+  <option value="Mais">
+  <option value="Soia">
+  <option value="Grano">
+  <option value="Orzo">
+  <option value="Prato / foraggio">
+  <option value="Altro">
+</datalist>
+<datalist id="tipoLavoroList">
+  <option value="Aratura">
+  <option value="Erpicatura">
+  <option value="Fresatura">
+  <option value="Semina">
+  <option value="Trapianto">
+  <option value="Diserbo">
+  <option value="Concimazione">
+  <option value="Trattamento fitosanitario">
+  <option value="Sfalcio">
+  <option value="Raccolta">
+  <option value="Trebbiatura">
+  <option value="Trasporto">
+  <option value="Altro">
+</datalist>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- State ----------
+  let clients = [];
+  let lavori = [];
+  let tariffario = [];
+  let azienda = {};
+  let currentClientId = null;
+  let calMonth = new Date(); calMonth.setDate(1);
+  let selectedDay = null;
+  let period = 'mese';
+  let editingClientId = null;
+  let editingLavoroId = null;
+  let prefillClientId = null;
+  let prefillDate = null;
+
+  const $ = (id) => document.getElementById(id);
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+
+  function showToast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+
+  // ---------- Storage ----------
+  const STORAGE_PREFIX = 'registro-campi:';
+  const hasCloudStorage = !!(window.storage && typeof window.storage.get === 'function' && typeof window.storage.set === 'function');
+
+  async function storageGet(key){
+    if(hasCloudStorage){
+      try{ return await window.storage.get(key, true); }
+      catch(e){ return null; }
+    }
+    try{
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      return raw !== null ? {key, value: raw} : null;
+    }catch(e){ return null; }
+  }
+  async function storageSet(key, value){
+    if(hasCloudStorage){
+      return await window.storage.set(key, value, true);
+    }
+    localStorage.setItem(STORAGE_PREFIX + key, value);
+    return {key, value};
+  }
+
+  async function loadData(){
+    try{
+      const c = await storageGet('clients');
+      clients = c && c.value ? JSON.parse(c.value) : [];
+    }catch(e){ clients = []; }
+    try{
+      const l = await storageGet('lavori');
+      lavori = l && l.value ? JSON.parse(l.value) : [];
+    }catch(e){ lavori = []; }
+    try{
+      const t = await storageGet('tariffario');
+      tariffario = t && t.value ? JSON.parse(t.value) : [];
+    }catch(e){ tariffario = []; }
+    try{
+      const a = await storageGet('azienda');
+      azienda = a && a.value ? JSON.parse(a.value) : {};
+    }catch(e){ azienda = {}; }
+    if(!hasCloudStorage) showStorageNotice();
+    else showSharedNotice();
+  }
+  async function saveClients(){
+    try{ await storageSet('clients', JSON.stringify(clients)); }
+    catch(e){ showToast('Errore salvataggio clienti'); }
+  }
+  async function saveLavori(){
+    try{ await storageSet('lavori', JSON.stringify(lavori)); }
+    catch(e){ showToast('Errore salvataggio lavori'); }
+  }
+  async function saveTariffario(){
+    try{ await storageSet('tariffario', JSON.stringify(tariffario)); }
+    catch(e){ showToast('Errore salvataggio tariffario'); }
+  }
+  async function saveAzienda(){
+    try{ await storageSet('azienda', JSON.stringify(azienda)); }
+    catch(e){ showToast('Errore salvataggio dati azienda'); }
+  }
+  function showSharedNotice(){
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:var(--ochre-soft); color:#7a5527; font-size:12px; padding:9px 16px; text-align:center; border-bottom:1px solid var(--line);';
+    bar.textContent = 'Dati condivisi: chiunque apra questo link può vedere e modificare clienti, lavori e tariffario.';
+    document.querySelector('header.app-header').insertAdjacentElement('afterend', bar);
+  }
+  function showStorageNotice(){
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:var(--ochre-soft); color:#7a5527; font-size:12px; padding:9px 16px; text-align:center; border-bottom:1px solid var(--line);';
+    bar.textContent = 'Salvataggio non disponibile in questa modalità: apri l\'app dal link condiviso dentro Claude perché i dati siano salvati e visibili a chiunque abbia il link.';
+    document.querySelector('header.app-header').insertAdjacentElement('afterend', bar);
+  }
+
+  // ---------- Helpers ----------
+  function colturaClass(coltura){
+    const c = (coltura||'').toLowerCase();
+    if(c.includes('radicchio')) return 'wine';
+    if(c.includes('uva') || c.includes('vign')) return 'vine';
+    return 'ochre';
+  }
+  function fmtDate(iso){
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('it-IT', {day:'2-digit', month:'short'});
+  }
+  function fmtDateFull(iso){
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  }
+  function fmtMonthYear(iso){
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
+  }
+  function totalHa(client){
+    return (client.campi||[]).reduce((s,f)=> s + (parseFloat(f.ettari)||0), 0);
+  }
+  function uniqueColture(client){
+    const set = new Set((client.campi||[]).map(f=>f.coltura).filter(Boolean));
+    return [...set];
+  }
+  function clientName(id){
+    const c = clients.find(x=>x.id===id);
+    return c ? (c.nome + ' ' + c.cognome) : 'Cliente eliminato';
+  }
+  function lavoriForClient(id){
+    return lavori.filter(l=>l.clientId===id).sort((a,b)=> b.data.localeCompare(a.data));
+  }
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  // ---------- Navigation ----------
+  const viewTitles = {clienti:'Clienti', clientDetail:'Scheda cliente', calendario:'Calendario', riepilogo:'Riepilogo', documenti:'Documenti', impostazioni:'Impostazioni'};
+  function goView(name){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    $('view-' + name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+    $('viewTitle').textContent = viewTitles[name] || '';
+    if(name==='calendario') renderCalendar();
+    if(name==='riepilogo') renderRiepilogo();
+    if(name==='documenti') renderDocumentiForm();
+    if(name==='impostazioni') renderImpostazioni();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> goView(btn.dataset.view));
+  });
+
+  // ---------- Modals ----------
+  function openModal(id){ $(id).classList.add('active'); }
+  function closeModal(id){ $(id).classList.remove('active'); }
+  document.querySelectorAll('[data-close]').forEach(el=>{
+    el.addEventListener('click', ()=> closeModal(el.dataset.close));
+  });
+  document.querySelectorAll('.modal-overlay').forEach(ov=>{
+    ov.addEventListener('click', (e)=>{ if(e.target===ov) closeModal(ov.id); });
+  });
+
+  // ---------- Client list rendering ----------
+  function renderClientList(){
+    const q = ($('clientSearch').value||'').toLowerCase().trim();
+    const list = $('clientList');
+    const filtered = clients.filter(c=>{
+      if(!q) return true;
+      const terreniAddr = (c.campi||[]).map(f=>f.indirizzo||'').join(' ');
+      const hay = [c.nome,c.cognome,c.indirizzoDitta,c.indirizzoTerreni,terreniAddr].join(' ').toLowerCase();
+      return hay.includes(q);
+    }).sort((a,b)=> (a.cognome||'').localeCompare(b.cognome||''));
+
+    if(filtered.length===0){
+      list.innerHTML = `<div class="empty-state"><div class="glyph">&#127806;</div><p>${clients.length===0 ? 'Nessun cliente ancora.' : 'Nessun cliente trovato.'}</p><p>${clients.length===0 ? 'Aggiungi il primo cliente per iniziare.' : ''}</p></div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(c=>{
+      const colture = uniqueColture(c);
+      const tags = colture.slice(0,3).map(col=>{
+        const cls = colturaClass(col);
+        return `<span class="tag tag-${cls}"><span class="dot dot-${cls}"></span>${escapeHtml(col)}</span>`;
+      }).join('');
+      const primoTerreno = (c.campi||[]).find(f=>f.indirizzo);
+      return `<div class="card client-card" data-id="${c.id}">
+        <div style="flex:1; min-width:0;">
+          <div class="client-name">${escapeHtml(c.nome)} ${escapeHtml(c.cognome)}</div>
+          <div class="client-sub">${escapeHtml((primoTerreno && primoTerreno.indirizzo) || c.indirizzoTerreni || c.indirizzoDitta || 'Nessun indirizzo')}</div>
+          <div class="tags">${tags}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="ha-badge">${totalHa(c).toFixed(1)} ha</div>
+        </div>
+        <span class="chevron">&#8250;</span>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('.client-card').forEach(card=>{
+      card.addEventListener('click', ()=> openClientDetail(card.dataset.id));
+    });
+  }
+  $('clientSearch').addEventListener('input', renderClientList);
+
+  // ---------- Client detail ----------
+  function openClientDetail(id){
+    currentClientId = id;
+    const c = clients.find(x=>x.id===id);
+    if(!c) return;
+    $('cdNome').textContent = c.nome + ' ' + c.cognome;
+    $('cdTelefono').innerHTML = c.telefono ? `<a href="tel:${escapeHtml(c.telefono)}">${escapeHtml(c.telefono)}</a>` : '—';
+    $('cdIndirizzoDitta').textContent = c.indirizzoDitta || '—';
+    const nTerreni = (c.campi||[]).filter(f=>f.indirizzo||f.mapsLink).length;
+    $('cdIndirizzoTerreni').textContent = nTerreni > 0 ? `${(c.campi||[]).length} terreni registrati (vedi sotto)` : ((c.campi||[]).length ? `${c.campi.length} terreni (senza indirizzo)` : (c.indirizzoTerreni || '—'));
+
+    const campi = c.campi || [];
+    $('cdCampiCard').innerHTML = campi.length===0
+      ? '<div style="color:var(--ink-soft); font-size:13px;">Nessun terreno registrato.</div>'
+      : campi.map(f=>{
+          const cls = colturaClass(f.coltura);
+          const geoLine = (f.indirizzo || f.mapsLink)
+            ? `<div class="field-geo">${f.indirizzo ? escapeHtml(f.indirizzo) : ''}${f.indirizzo && f.mapsLink ? ' · ' : ''}${f.mapsLink ? `<a href="${escapeHtml(f.mapsLink)}" target="_blank" rel="noopener">Google Maps &#8599;</a>` : ''}</div>`
+            : '';
+          return `<div class="field-row" style="align-items:flex-start;">
+            <div>
+              <span class="dot dot-${cls}" style="margin-right:7px;"></span>
+              <span class="field-name">${escapeHtml(f.nome||'Terreno')}</span>
+              ${geoLine}
+            </div>
+            <div class="field-meta">${escapeHtml(f.coltura||'')} · ${f.ettari||0} ha</div>
+          </div>`;
+        }).join('');
+
+    renderClientLavori(id);
+    goView('clientDetail');
+  }
+
+  function renderClientLavori(id){
+    const items = lavoriForClient(id);
+    const container = $('cdLavori');
+    if(items.length===0){
+      container.innerHTML = '<div class="empty-state"><div class="glyph">&#128197;</div><p>Nessun lavoro registrato.</p></div>';
+      return;
+    }
+    let html = '';
+    let lastMonth = null;
+    items.forEach(l=>{
+      const mk = l.data.slice(0,7);
+      if(mk !== lastMonth){
+        html += `<div class="month-group-title">${fmtMonthYear(l.data)}</div>`;
+        lastMonth = mk;
+      }
+      html += lavoroItemHtml(l, false);
+    });
+    container.innerHTML = html;
+    bindLavoroItemActions(container);
+  }
+
+  function lavoroItemHtml(l, showClient){
+    const cls = colturaClass(l.coltura);
+    const d = new Date(l.data + 'T00:00:00');
+    const misura = l.ettari ? `${l.ettari} ha` : (l.mq ? `${l.mq} mq` : '');
+    return `<div class="lavoro-item" data-id="${l.id}">
+      <div class="stamp"><span class="d">${d.getDate()}</span>${d.toLocaleDateString('it-IT',{month:'short'}).replace('.','')}</div>
+      <div class="lavoro-body">
+        <div class="lavoro-top">
+          <div>
+            <div class="lavoro-tipo">${escapeHtml(l.tipoLavoro)}</div>
+            <div class="lavoro-meta">
+              ${showClient ? `<a href="#" class="lavoro-client-link" data-id="${l.clientId}">${escapeHtml(clientName(l.clientId))}</a> · ` : ''}
+              <span class="tag tag-${cls}" style="margin-right:4px;"><span class="dot dot-${cls}"></span>${escapeHtml(l.coltura)}</span>
+              ${l.campo ? escapeHtml(l.campo)+' · ' : ''}${misura ? misura+' · ' : ''}${l.ore} h
+            </div>
+            ${l.note ? `<div class="lavoro-note">${escapeHtml(l.note)}</div>` : ''}
+          </div>
+          <div class="lavoro-actions">
+            <button class="btn btn-ghost btn-icon lavoro-edit" title="Modifica">&#9998;</button>
+            <button class="btn btn-ghost btn-icon btn-danger lavoro-del" title="Elimina">&#128465;</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function bindLavoroItemActions(container){
+    container.querySelectorAll('.lavoro-edit').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.closest('.lavoro-item').dataset.id;
+        openLavoroModal(id);
+      });
+    });
+    container.querySelectorAll('.lavoro-del').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.closest('.lavoro-item').dataset.id;
+        if(confirm('Eliminare questo lavoro?')){
+          lavori = lavori.filter(l=>l.id!==id);
+          await saveLavori();
+          refreshCurrentView();
+          showToast('Lavoro eliminato');
+        }
+      });
+    });
+    container.querySelectorAll('.lavoro-client-link').forEach(a=>{
+      a.addEventListener('click', (e)=>{ e.preventDefault(); openClientDetail(a.dataset.id); });
+    });
+  }
+
+  function refreshCurrentView(){
+    renderClientList();
+    if(currentClientId) openClientDetail(currentClientId);
+    if($('view-calendario').classList.contains('active')) renderCalendar();
+    if($('view-riepilogo').classList.contains('active')) renderRiepilogo();
+  }
+
+  $('btnBackToClienti').addEventListener('click', ()=>{ currentClientId=null; goView('clienti'); });
+
+  // ---------- Cliente form ----------
+  $('btnNuovoCliente').addEventListener('click', ()=> openClienteModal());
+  $('btnEditClient').addEventListener('click', ()=> openClienteModal(currentClientId));
+  $('btnDeleteClient').addEventListener('click', async ()=>{
+    if(!currentClientId) return;
+    const c = clients.find(x=>x.id===currentClientId);
+    if(confirm(`Eliminare ${c.nome} ${c.cognome} e tutti i lavori associati?`)){
+      clients = clients.filter(x=>x.id!==currentClientId);
+      lavori = lavori.filter(l=>l.clientId!==currentClientId);
+      await saveClients(); await saveLavori();
+      currentClientId = null;
+      renderClientList();
+      goView('clienti');
+      showToast('Cliente eliminato');
+    }
+  });
+
+  function campoRowHtml(f){
+    f = f || {};
+    const geo = {lat: f.lat ?? null, lng: f.lng ?? null, polygon: f.polygon || [], mapsLink: f.mapsLink || ''};
+    return `<div class="campo-entry-block" data-geo="${escapeHtml(JSON.stringify(geo))}">
+      <div class="campo-entry">
+        <input type="text" class="campo-nome" placeholder="Nome campo" value="${escapeHtml(f.nome||'')}">
+        <input type="number" class="campo-ettari" placeholder="Ha" step="0.01" min="0" value="${f.ettari||''}">
+        <input type="text" class="campo-coltura" placeholder="Coltura" list="colturaList" value="${escapeHtml(f.coltura||'')}">
+        <button type="button" class="remove-campo" title="Rimuovi">&times;</button>
+      </div>
+      <div class="campo-geo-row">
+        <input type="text" class="campo-indirizzo" placeholder="Indirizzo terreno (localit\u00e0, comune)" value="${escapeHtml(f.indirizzo||'')}">
+        <button type="button" class="btn btn-sm campo-mappa">&#128205; Mappa</button>
+      </div>
+      <div class="campo-geo-link">${geo.mapsLink ? `<a href="${escapeHtml(geo.mapsLink)}" target="_blank" rel="noopener">Apri in Google Maps &#8599;</a>` : ''}</div>
+    </div>`;
+  }
+  function bindCampoRow(row){
+    row.querySelector('.remove-campo').addEventListener('click', ()=> row.remove());
+    row.querySelector('.campo-mappa').addEventListener('click', ()=> openMapModal(row));
+  }
+  function appendCampoRow(f){
+    const div = document.createElement('div');
+    div.innerHTML = campoRowHtml(f);
+    const row = div.firstElementChild;
+    $('campiList').appendChild(row);
+    bindCampoRow(row);
+    return row;
+  }
+  $('btnAddCampo').addEventListener('click', ()=> appendCampoRow(null));
+
+  function openClienteModal(id){
+    editingClientId = id || null;
+    const c = id ? clients.find(x=>x.id===id) : null;
+    $('modalClienteTitle').textContent = c ? 'Modifica cliente' : 'Nuovo cliente';
+    $('fNome').value = c ? c.nome : '';
+    $('fCognome').value = c ? c.cognome : '';
+    $('fTelefono').value = c ? c.telefono||'' : '';
+    $('fIndirizzoDitta').value = c ? c.indirizzoDitta||'' : '';
+    $('campiList').innerHTML = '';
+    const campi = (c && c.campi && c.campi.length) ? c.campi : [null];
+    campi.forEach(f=> appendCampoRow(f));
+    openModal('modalCliente');
+  }
+
+  $('formCliente').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    try{
+      const campi = [...$('campiList').querySelectorAll('.campo-entry-block')].map(block=>{
+        let geo = {};
+        try{ geo = JSON.parse(block.dataset.geo || '{}'); }catch(err){ geo = {}; }
+        return {
+          nome: block.querySelector('.campo-nome').value.trim(),
+          ettari: parseFloat(block.querySelector('.campo-ettari').value) || 0,
+          coltura: block.querySelector('.campo-coltura').value.trim(),
+          indirizzo: block.querySelector('.campo-indirizzo').value.trim(),
+          lat: geo.lat ?? null,
+          lng: geo.lng ?? null,
+          polygon: geo.polygon || [],
+          mapsLink: geo.mapsLink || ''
+        };
+      }).filter(f=> f.nome || f.coltura || f.ettari || f.indirizzo || f.mapsLink);
+
+      const data = {
+        nome: $('fNome').value.trim(),
+        cognome: $('fCognome').value.trim(),
+        telefono: $('fTelefono').value.trim(),
+        indirizzoDitta: $('fIndirizzoDitta').value.trim(),
+        campi
+      };
+      if(editingClientId){
+        const idx = clients.findIndex(x=>x.id===editingClientId);
+        clients[idx] = {...clients[idx], ...data};
+      } else {
+        clients.push({id: uid(), ...data});
+      }
+      await saveClients();
+      closeModal('modalCliente');
+      renderClientList();
+      if(currentClientId===editingClientId && editingClientId) openClientDetail(editingClientId);
+      showToast('Cliente salvato');
+    }catch(err){
+      alert('Errore nel salvataggio del cliente: ' + err.message);
+    }
+  });
+
+  // ---------- Lavoro form ----------
+  function populateClienteSelect(){
+    const sel = $('fCliente');
+    sel.innerHTML = clients.slice().sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||''))
+      .map(c=>`<option value="${c.id}">${escapeHtml(c.nome)} ${escapeHtml(c.cognome)}</option>`).join('');
+  }
+  function populateCampoSelect(clientId){
+    const sel = $('fCampo');
+    const c = clients.find(x=>x.id===clientId);
+    const campi = c ? (c.campi||[]) : [];
+    sel.innerHTML = '<option value="">— Nessuno / manuale —</option>' +
+      campi.map((f,i)=>`<option value="${i}">${escapeHtml(f.nome)} (${escapeHtml(f.coltura)}, ${f.ettari} ha)</option>`).join('');
+  }
+  $('fCliente').addEventListener('change', ()=> populateCampoSelect($('fCliente').value));
+  $('fCampo').addEventListener('change', ()=>{
+    const c = clients.find(x=>x.id===$('fCliente').value);
+    const idx = $('fCampo').value;
+    if(c && idx!==''){
+      const f = c.campi[idx];
+      $('fColtura').value = f.coltura || '';
+      $('fCampo').dataset.nome = f.nome || '';
+      if(f.ettari) $('fEttari').value = f.ettari;
+    }
+  });
+
+  function openLavoroModal(id, presetClient, presetDate){
+    editingLavoroId = id || null;
+    const l = id ? lavori.find(x=>x.id===id) : null;
+    $('modalLavoroTitle').textContent = l ? 'Modifica lavoro' : 'Nuovo lavoro';
+    populateClienteSelect();
+    if(clients.length===0){
+      showToast('Aggiungi prima un cliente');
+      return;
+    }
+    const clientId = l ? l.clientId : (presetClient || clients[0].id);
+    $('fCliente').value = clientId;
+    populateCampoSelect(clientId);
+    $('fData').value = l ? l.data : (presetDate || new Date().toISOString().slice(0,10));
+    $('fOre').value = l ? l.ore : '';
+    $('fColtura').value = l ? l.coltura : '';
+    $('fTipoLavoro').value = l ? l.tipoLavoro : '';
+    $('fEttari').value = l ? (l.ettari||'') : '';
+    $('fMq').value = l ? (l.mq||'') : '';
+    $('fNote').value = l ? (l.note||'') : '';
+    $('fCampo').value = '';
+    if(l && l.campo){
+      const c = clients.find(x=>x.id===clientId);
+      const idx = c ? (c.campi||[]).findIndex(f=>f.nome===l.campo) : -1;
+      if(idx>=0) $('fCampo').value = idx;
+    }
+    openModal('modalLavoro');
+  }
+
+  $('formLavoro').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const clientId = $('fCliente').value;
+    const campoIdx = $('fCampo').value;
+    const c = clients.find(x=>x.id===clientId);
+    const campoNome = (c && campoIdx!=='') ? c.campi[campoIdx].nome : '';
+    const data = {
+      clientId,
+      data: $('fData').value,
+      ore: parseFloat($('fOre').value) || 0,
+      coltura: $('fColtura').value.trim(),
+      tipoLavoro: $('fTipoLavoro').value.trim(),
+      campo: campoNome,
+      ettari: parseFloat($('fEttari').value) || 0,
+      mq: parseFloat($('fMq').value) || 0,
+      note: $('fNote').value.trim()
+    };
+    if(editingLavoroId){
+      const idx = lavori.findIndex(x=>x.id===editingLavoroId);
+      lavori[idx] = {...lavori[idx], ...data};
+    } else {
+      lavori.push({id: uid(), ...data});
+    }
+    await saveLavori();
+    closeModal('modalLavoro');
+    refreshCurrentView();
+    showToast('Lavoro salvato');
+  });
+
+  $('btnRegistraLavoro').addEventListener('click', ()=> openLavoroModal(null, currentClientId));
+  $('fabNuovoLavoro').addEventListener('click', ()=> openLavoroModal(null, currentClientId));
+
+  // ---------- Calendario ----------
+  function renderCalendar(){
+    const year = calMonth.getFullYear(), month = calMonth.getMonth();
+    $('monthLabel').textContent = calMonth.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
+    const first = new Date(year, month, 1);
+    const startOffset = (first.getDay() + 6) % 7; // Monday=0
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const todayIso = new Date().toISOString().slice(0,10);
+
+    const byDay = {};
+    lavori.forEach(l=>{
+      if(l.data.slice(0,7) === `${year}-${String(month+1).padStart(2,'0')}`){
+        (byDay[l.data] = byDay[l.data] || []).push(l);
+      }
+    });
+
+    let html = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+    for(let i=0;i<startOffset;i++) html += '<div class="cal-day empty"></div>';
+    for(let day=1; day<=daysInMonth; day++){
+      const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const items = byDay[iso] || [];
+      const colturaSet = [...new Set(items.map(l=>colturaClass(l.coltura)))].slice(0,3);
+      const dots = colturaSet.map(cls=>`<span class="dot dot-${cls}"></span>`).join('');
+      const classes = ['cal-day'];
+      if(iso===todayIso) classes.push('today');
+      if(iso===selectedDay) classes.push('selected');
+      html += `<button type="button" class="${classes.join(' ')}" data-date="${iso}">${day}<div class="cal-dots">${dots}</div></button>`;
+    }
+    $('calGrid').innerHTML = html;
+    $('calGrid').querySelectorAll('.cal-day:not(.empty)').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ selectedDay = btn.dataset.date; renderCalendar(); });
+    });
+    renderCalDayList();
+  }
+  function renderCalDayList(){
+    const container = $('calDayList');
+    if(!selectedDay){ container.innerHTML = '<div class="empty-state"><p>Seleziona un giorno per vedere i lavori.</p></div>'; return; }
+    const items = lavori.filter(l=>l.data===selectedDay).sort((a,b)=>clientName(a.clientId).localeCompare(clientName(b.clientId)));
+    let html = `<div class="day-heading">${fmtDateFull(selectedDay)}</div>`;
+    if(items.length===0){
+      html += `<div class="empty-state"><p>Nessun lavoro in questa data.</p></div>
+        <button class="btn btn-primary" style="width:100%;" id="btnAddOnDay">+ Registra lavoro in questa data</button>`;
+    } else {
+      html += items.map(l=>lavoroItemHtml(l, true)).join('');
+      html += `<button class="btn" style="width:100%; margin-top:10px;" id="btnAddOnDay">+ Aggiungi altro lavoro in questa data</button>`;
+    }
+    container.innerHTML = html;
+    bindLavoroItemActions(container);
+    const addBtn = $('btnAddOnDay');
+    if(addBtn) addBtn.addEventListener('click', ()=> openLavoroModal(null, currentClientId, selectedDay));
+  }
+  $('btnPrevMonth').addEventListener('click', ()=>{ calMonth.setMonth(calMonth.getMonth()-1); renderCalendar(); });
+  $('btnNextMonth').addEventListener('click', ()=>{ calMonth.setMonth(calMonth.getMonth()+1); renderCalendar(); });
+
+  // ---------- Riepilogo ----------
+  const periods = [
+    {key:'mese', label:'Questo mese'},
+    {key:'scorso', label:'Mese scorso'},
+    {key:'anno', label:'Quest\u2019anno'},
+    {key:'tutto', label:'Tutto'}
+  ];
+  function initPeriodRow(){
+    $('periodRow').innerHTML = periods.map(p=>`<button type="button" class="chip ${p.key===period?'active':''}" data-key="${p.key}">${p.label}</button>`).join('');
+    $('periodRow').querySelectorAll('.chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{ period = chip.dataset.key; renderRiepilogo(); });
+    });
+  }
+  function periodRange(){
+    const now = new Date();
+    if(period==='mese'){
+      const from = new Date(now.getFullYear(), now.getMonth(), 1);
+      const to = new Date(now.getFullYear(), now.getMonth()+1, 0);
+      return [from.toISOString().slice(0,10), to.toISOString().slice(0,10)];
+    }
+    if(period==='scorso'){
+      const from = new Date(now.getFullYear(), now.getMonth()-1, 1);
+      const to = new Date(now.getFullYear(), now.getMonth(), 0);
+      return [from.toISOString().slice(0,10), to.toISOString().slice(0,10)];
+    }
+    if(period==='anno'){
+      return [`${now.getFullYear()}-01-01`, `${now.getFullYear()}-12-31`];
+    }
+    return ['0000-01-01','9999-12-31'];
+  }
+  function renderRiepilogo(){
+    initPeriodRow();
+    const [from,to] = periodRange();
+    const items = lavori.filter(l=> l.data>=from && l.data<=to);
+
+    const totOre = items.reduce((s,l)=>s+(l.ore||0),0);
+    const totHa = items.reduce((s,l)=>s+(l.ettari||0),0);
+    $('totalsStrip').innerHTML = `
+      <div class="stat-box"><div class="stat-num">${totOre.toFixed(1)}</div><div class="stat-lbl">Ore totali</div></div>
+      <div class="stat-box"><div class="stat-num">${totHa.toFixed(1)}</div><div class="stat-lbl">Ettari totali</div></div>
+      <div class="stat-box"><div class="stat-num">${items.length}</div><div class="stat-lbl">Interventi</div></div>
+    `;
+
+    const byClient = {};
+    items.forEach(l=>{
+      byClient[l.clientId] = byClient[l.clientId] || {ore:0, ha:0, n:0};
+      byClient[l.clientId].ore += l.ore||0;
+      byClient[l.clientId].ha += l.ettari||0;
+      byClient[l.clientId].n += 1;
+    });
+    const clientRows = Object.entries(byClient).sort((a,b)=> b[1].ore - a[1].ore);
+    $('riepClienti').innerHTML = clientRows.length===0
+      ? '<div class="empty-state"><p>Nessun dato nel periodo selezionato.</p></div>'
+      : clientRows.map(([id,v])=>`<div class="summary-row">
+          <div class="summary-name">${escapeHtml(clientName(id))}</div>
+          <div class="summary-nums">${v.ore.toFixed(1)} h · ${v.ha.toFixed(1)} ha · ${v.n} interventi</div>
+        </div>`).join('');
+
+    const byColtura = {};
+    items.forEach(l=>{
+      const key = l.coltura || 'Non specificata';
+      byColtura[key] = byColtura[key] || {ore:0, ha:0, n:0};
+      byColtura[key].ore += l.ore||0;
+      byColtura[key].ha += l.ettari||0;
+      byColtura[key].n += 1;
+    });
+    const colturaRows = Object.entries(byColtura).sort((a,b)=> b[1].ore - a[1].ore);
+    $('riepColture').innerHTML = colturaRows.length===0
+      ? '<div class="empty-state"><p>Nessun dato nel periodo selezionato.</p></div>'
+      : colturaRows.map(([nome,v])=>{
+          const cls = colturaClass(nome);
+          return `<div class="summary-row">
+            <div class="summary-name"><span class="dot dot-${cls}" style="margin-right:7px;"></span>${escapeHtml(nome)}</div>
+            <div class="summary-nums">${v.ore.toFixed(1)} h · ${v.ha.toFixed(1)} ha · ${v.n} interventi</div>
+          </div>`;
+        }).join('');
+  }
+
+  // ---------- Documenti ----------
+  function findTariffa(coltura, tipoLavoro){
+    const c = (coltura||'').trim().toLowerCase();
+    const t = (tipoLavoro||'').trim().toLowerCase();
+    let f = tariffario.find(x=> (x.coltura||'').trim().toLowerCase()===c && (x.tipoLavoro||'').trim().toLowerCase()===t);
+    if(!f) f = tariffario.find(x=> !x.coltura && (x.tipoLavoro||'').trim().toLowerCase()===t);
+    return f || null;
+  }
+  function renderDocumentiForm(){
+    const sel = $('docCliente');
+    sel.innerHTML = clients.slice().sort((a,b)=>(a.cognome||'').localeCompare(b.cognome||''))
+      .map(c=>`<option value="${c.id}">${escapeHtml(c.nome)} ${escapeHtml(c.cognome)}</option>`).join('');
+    if(currentClientId) sel.value = currentClientId;
+    if(!$('docDa').value){
+      const now = new Date();
+      $('docDa').value = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
+      $('docA').value = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10);
+    }
+    if(clients.length===0){
+      $('docResult').innerHTML = '<div class="doc-empty"><p>Aggiungi prima un cliente.</p></div>';
+    }
+  }
+  $('btnGeneraDoc').addEventListener('click', ()=>{
+    const clientId = $('docCliente').value;
+    const da = $('docDa').value, a = $('docA').value;
+    const ivaPct = parseFloat($('docIva').value) || 0;
+    if(!clientId){ showToast('Seleziona un cliente'); return; }
+    const c = clients.find(x=>x.id===clientId);
+    const items = lavori.filter(l=> l.clientId===clientId && l.data>=da && l.data<=a)
+      .sort((x,y)=>x.data.localeCompare(y.data));
+
+    if(items.length===0){
+      $('docResult').innerHTML = '<div class="doc-empty"><p>Nessun lavoro registrato per questo cliente nel periodo scelto.</p></div>';
+      return;
+    }
+    // Aggrega per coltura + tipo lavoro
+    const groups = {};
+    items.forEach(l=>{
+      const key = (l.coltura||'—') + '|' + (l.tipoLavoro||'—');
+      groups[key] = groups[key] || {coltura:l.coltura, tipoLavoro:l.tipoLavoro, ore:0, ettari:0, mq:0};
+      groups[key].ore += l.ore||0;
+      groups[key].ettari += l.ettari||0;
+      groups[key].mq += l.mq||0;
+    });
+
+    let imponibile = 0;
+    let missingTariffa = false;
+    const rows = Object.values(groups).map(g=>{
+      const tar = findTariffa(g.coltura, g.tipoLavoro);
+      let um='h', qta=g.ore, prezzo=0;
+      if(tar){
+        prezzo = parseFloat(tar.prezzo)||0;
+        if(tar.unita==='ettaro'){ um='ha'; qta=g.ettari; }
+        else if(tar.unita==='mq'){ um='mq'; qta=g.mq; }
+        else { um='h'; qta=g.ore; }
+      } else { missingTariffa = true; }
+      const importo = qta*prezzo;
+      imponibile += importo;
+      return {desc:`${g.tipoLavoro} — ${g.coltura}`, um, qta, prezzo, importo, noTariffa: !tar};
+    });
+    const ivaVal = imponibile * ivaPct/100;
+    const totale = imponibile + ivaVal;
+
+    const oggi = new Date().toLocaleDateString('it-IT');
+    $('docResult').innerHTML = `
+      <div class="doc-sheet" id="docSheet">
+        <div class="doc-head">
+          <div>
+            <h3>${escapeHtml(azienda.ragioneSociale || 'Azienda agricola')}</h3>
+            <div style="font-size:12px; color:var(--ink-soft);">
+              ${azienda.indirizzo ? escapeHtml(azienda.indirizzo)+'<br>' : ''}
+              ${azienda.piva ? 'P.IVA/CF: '+escapeHtml(azienda.piva)+' · ' : ''}${azienda.telefono ? escapeHtml(azienda.telefono) : ''}
+            </div>
+          </div>
+          <div class="doc-meta">
+            Documento riepilogativo<br>${oggi}<br><br>
+            <strong>${escapeHtml(c.nome)} ${escapeHtml(c.cognome)}</strong><br>
+            ${escapeHtml(c.indirizzoDitta||c.indirizzoTerreni||'')}<br>
+            Periodo: ${fmtDate(da)} – ${fmtDate(a)}
+          </div>
+        </div>
+        <table class="doc-table">
+          <thead><tr><th>Lavorazione</th><th class="num">U.M.</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">Importo</th></tr></thead>
+          <tbody>
+            ${rows.map(r=>`<tr>
+              <td>${escapeHtml(r.desc)}${r.noTariffa ? '<br><span class="doc-warn">nessuna tariffa impostata</span>' : ''}</td>
+              <td class="num">${r.um}</td>
+              <td class="num">${r.qta.toFixed(2)}</td>
+              <td class="num">${r.prezzo.toFixed(2)} €</td>
+              <td class="num">${r.importo.toFixed(2)} €</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+        <div class="doc-totals">
+          <div class="drow"><span>Imponibile</span><span>${imponibile.toFixed(2)} €</span></div>
+          <div class="drow"><span>IVA (${ivaPct}%)</span><span>${ivaVal.toFixed(2)} €</span></div>
+          <div class="drow dtot"><span>Totale</span><span>${totale.toFixed(2)} €</span></div>
+        </div>
+        ${missingTariffa ? '<p class="doc-warn" style="margin-top:10px;">Alcune lavorazioni non hanno una tariffa impostata (prezzo 0 €) — aggiungile in Impostazioni → Tariffario.</p>' : ''}
+      </div>
+      <div class="doc-actions">
+        <button class="btn" id="btnStampaDoc">Stampa / Salva PDF</button>
+        <button class="btn btn-primary" id="btnCsvDoc">Esporta CSV</button>
+      </div>
+    `;
+    $('btnStampaDoc').addEventListener('click', ()=>{
+      $('view-documenti').classList.add('printing');
+      window.print();
+      setTimeout(()=> $('view-documenti').classList.remove('printing'), 500);
+    });
+    $('btnCsvDoc').addEventListener('click', ()=>{
+      let csv = 'Lavorazione,U.M.,Quantita,Prezzo,Importo\n';
+      rows.forEach(r=>{ csv += `"${r.desc}",${r.um},${r.qta.toFixed(2)},${r.prezzo.toFixed(2)},${r.importo.toFixed(2)}\n`; });
+      csv += `\nImponibile,,,,${imponibile.toFixed(2)}\nIVA ${ivaPct}%,,,,${ivaVal.toFixed(2)}\nTotale,,,,${totale.toFixed(2)}\n`;
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `documento_${c.cognome}_${da}_${a}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  });
+
+  // ---------- Impostazioni ----------
+  function renderImpostazioni(){
+    $('azRagioneSociale').value = azienda.ragioneSociale || '';
+    $('azPiva').value = azienda.piva || '';
+    $('azTelefono').value = azienda.telefono || '';
+    $('azIndirizzo').value = azienda.indirizzo || '';
+    renderTariffaList();
+  }
+  $('btnSalvaAzienda').addEventListener('click', async ()=>{
+    azienda = {
+      ragioneSociale: $('azRagioneSociale').value.trim(),
+      piva: $('azPiva').value.trim(),
+      telefono: $('azTelefono').value.trim(),
+      indirizzo: $('azIndirizzo').value.trim()
+    };
+    await saveAzienda();
+    showToast('Dati azienda salvati');
+  });
+
+  function tariffaRowHtml(t){
+    t = t || {coltura:'', tipoLavoro:'', unita:'ora', prezzo:''};
+    return `<div class="tariffa-row" data-id="${t.id||''}">
+      <input type="text" class="tf-coltura" placeholder="Coltura (vuoto = tutte)" list="colturaList" value="${escapeHtml(t.coltura)}">
+      <input type="text" class="tf-tipo" placeholder="Tipo di lavoro" list="tipoLavoroList" value="${escapeHtml(t.tipoLavoro)}">
+      <select class="tf-unita">
+        <option value="ora" ${t.unita==='ora'?'selected':''}>€/ora</option>
+        <option value="ettaro" ${t.unita==='ettaro'?'selected':''}>€/ettaro</option>
+        <option value="mq" ${t.unita==='mq'?'selected':''}>€/mq</option>
+      </select>
+      <input type="number" class="tf-prezzo" placeholder="€" step="0.01" min="0" value="${t.prezzo||''}">
+      <button type="button" class="remove-campo remove-tariffa" title="Rimuovi">&times;</button>
+    </div>`;
+  }
+  function renderTariffaList(){
+    const list = $('tariffaList');
+    if(tariffario.length===0){
+      list.innerHTML = '<div style="font-size:13px; color:var(--ink-soft); padding:6px 0;">Nessuna tariffa impostata.</div>';
+    } else {
+      list.innerHTML = tariffario.map(t=>tariffaRowHtml(t)).join('');
+    }
+    bindTariffaRows();
+  }
+  function bindTariffaRows(){
+    $('tariffaList').querySelectorAll('.tariffa-row').forEach(row=>{
+      const commit = async ()=>{
+        const id = row.dataset.id;
+        const data = {
+          coltura: row.querySelector('.tf-coltura').value.trim(),
+          tipoLavoro: row.querySelector('.tf-tipo').value.trim(),
+          unita: row.querySelector('.tf-unita').value,
+          prezzo: parseFloat(row.querySelector('.tf-prezzo').value) || 0
+        };
+        const idx = tariffario.findIndex(x=>x.id===id);
+        if(idx>=0){ tariffario[idx] = {...tariffario[idx], ...data}; await saveTariffario(); }
+      };
+      row.querySelectorAll('input,select').forEach(el=> el.addEventListener('change', commit));
+      row.querySelector('.remove-tariffa').addEventListener('click', async ()=>{
+        const id = row.dataset.id;
+        tariffario = tariffario.filter(x=>x.id!==id);
+        await saveTariffario();
+        renderTariffaList();
+        showToast('Voce rimossa');
+      });
+    });
+  }
+  $('btnAddTariffa').addEventListener('click', async ()=>{
+    const t = {id: uid(), coltura:'', tipoLavoro:'', unita:'ora', prezzo:0};
+    tariffario.push(t);
+    await saveTariffario();
+    renderTariffaList();
+  });
+
+  // ---------- Mappa terreni ----------
+  let leafletMap = null, mapMarker = null, mapPolygonLayer = null;
+  let mapPolygonPts = [];
+  let mapMode = 'punto';
+  let activeCampoBlock = null;
+
+  function polygonAreaHa(pts){
+    if(!pts || pts.length < 3) return 0;
+    const R = 6371000;
+    const lat0 = pts[0][0] * Math.PI/180;
+    const xy = pts.map(p=>[ p[1]*Math.PI/180*Math.cos(lat0)*R, p[0]*Math.PI/180*R ]);
+    let s = 0;
+    for(let i=0;i<xy.length;i++){
+      const j = (i+1)%xy.length;
+      s += xy[i][0]*xy[j][1] - xy[j][0]*xy[i][1];
+    }
+    return Math.abs(s/2)/10000;
+  }
+
+  function initLeaflet(){
+    if(leafletMap) return true;
+    if(typeof L === 'undefined'){
+      alert('La mappa non si \u00e8 caricata. Controlla la connessione internet e riprova.');
+      return false;
+    }
+    leafletMap = L.map('leafletMap', {zoomControl:true}).setView([42.8, 12.5], 5);
+    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Esri'});
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'});
+    sat.addTo(leafletMap);
+    L.control.layers({'Satellite': sat, 'Mappa': osm}).addTo(leafletMap);
+    leafletMap.on('click', (e)=>{
+      if(mapMode === 'punto'){
+        setMapMarker(e.latlng.lat, e.latlng.lng);
+      } else {
+        mapPolygonPts.push([e.latlng.lat, e.latlng.lng]);
+        redrawPolygon();
+      }
+    });
+    return true;
+  }
+  function setMapMarker(lat, lng, noLink){
+    if(mapMarker) leafletMap.removeLayer(mapMarker);
+    mapMarker = L.marker([lat, lng]).addTo(leafletMap);
+    if(!noLink) $('mapLinkInput').value = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  }
+  function redrawPolygon(){
+    if(mapPolygonLayer) leafletMap.removeLayer(mapPolygonLayer);
+    mapPolygonLayer = null;
+    if(mapPolygonPts.length >= 2){
+      mapPolygonLayer = L.polygon(mapPolygonPts, {color:'#6E2440', weight:2, fillOpacity:0.25}).addTo(leafletMap);
+    }
+    const ha = polygonAreaHa(mapPolygonPts);
+    $('mapAreaInfo').textContent = mapPolygonPts.length >= 3 ? `Area: ${ha.toFixed(2)} ha` : (mapPolygonPts.length > 0 ? `${mapPolygonPts.length} punti` : '');
+  }
+  function setMapMode(mode){
+    mapMode = mode;
+    $('btnModePunto').classList.toggle('active', mode==='punto');
+    $('btnModeArea').classList.toggle('active', mode==='area');
+    $('mapHint').textContent = mode==='punto'
+      ? 'Tocca la mappa per posizionare il punto del terreno.'
+      : 'Tocca la mappa per aggiungere i vertici del confine del terreno. Servono almeno 3 punti.';
+  }
+  $('btnModePunto').addEventListener('click', ()=> setMapMode('punto'));
+  $('btnModeArea').addEventListener('click', ()=> setMapMode('area'));
+  $('btnUndoPoint').addEventListener('click', ()=>{ mapPolygonPts.pop(); redrawPolygon(); });
+  $('btnClearArea').addEventListener('click', ()=>{ mapPolygonPts = []; redrawPolygon(); });
+
+  function openMapModal(block){
+    activeCampoBlock = block;
+    openModal('modalMappa');
+    setTimeout(()=>{
+      if(!initLeaflet()) return;
+      leafletMap.invalidateSize();
+      // Restore saved geo
+      let geo = {};
+      try{ geo = JSON.parse(block.dataset.geo || '{}'); }catch(e){ geo = {}; }
+      mapPolygonPts = (geo.polygon || []).slice();
+      if(mapMarker){ leafletMap.removeLayer(mapMarker); mapMarker = null; }
+      redrawPolygon();
+      $('mapLinkInput').value = geo.mapsLink || '';
+      $('mapSearchInput').value = '';
+      $('mapSearchResults').innerHTML = '';
+      setMapMode('punto');
+      if(geo.lat != null && geo.lng != null){
+        setMapMarker(geo.lat, geo.lng, true);
+        leafletMap.setView([geo.lat, geo.lng], 16);
+      } else if(mapPolygonPts.length){
+        leafletMap.fitBounds(L.latLngBounds(mapPolygonPts));
+      } else {
+        const addr = block.querySelector('.campo-indirizzo').value.trim();
+        if(addr) doMapSearch(addr, true);
+      }
+    }, 150);
+  }
+
+  async function doMapSearch(query, autoFly){
+    if(!query) return;
+    $('mapSearchResults').innerHTML = '<div style="font-size:12px;color:var(--ink-soft);padding:4px;">Ricerca in corso...</div>';
+    try{
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=it&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, {headers:{'Accept':'application/json'}});
+      const data = await res.json();
+      if(!data.length){
+        $('mapSearchResults').innerHTML = '<div style="font-size:12px;color:var(--ink-soft);padding:4px;">Nessun risultato. Prova con comune o via pi\u00f9 generici.</div>';
+        return;
+      }
+      if(autoFly){
+        $('mapSearchResults').innerHTML = '';
+        leafletMap.setView([parseFloat(data[0].lat), parseFloat(data[0].lon)], 15);
+        return;
+      }
+      $('mapSearchResults').innerHTML = data.map((r,i)=>`<div class="map-result" data-i="${i}">${escapeHtml(r.display_name)}</div>`).join('');
+      $('mapSearchResults').querySelectorAll('.map-result').forEach(el=>{
+        el.addEventListener('click', ()=>{
+          const r = data[parseInt(el.dataset.i)];
+          const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+          leafletMap.setView([lat, lng], 16);
+          setMapMarker(lat, lng);
+          const addrInput = activeCampoBlock.querySelector('.campo-indirizzo');
+          if(!addrInput.value.trim()) addrInput.value = r.display_name.split(',').slice(0,3).join(',');
+          $('mapSearchResults').innerHTML = '';
+        });
+      });
+    }catch(e){
+      $('mapSearchResults').innerHTML = '<div style="font-size:12px;color:#8a2c2c;padding:4px;">Ricerca non disponibile (connessione?). Puoi comunque navigare la mappa a mano.</div>';
+    }
+  }
+  $('btnMapSearch').addEventListener('click', ()=> doMapSearch($('mapSearchInput').value.trim()));
+  $('mapSearchInput').addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ e.preventDefault(); doMapSearch($('mapSearchInput').value.trim()); }
+  });
+
+  $('btnSaveMap').addEventListener('click', ()=>{
+    if(!activeCampoBlock) return;
+    const geo = {
+      lat: mapMarker ? mapMarker.getLatLng().lat : null,
+      lng: mapMarker ? mapMarker.getLatLng().lng : null,
+      polygon: mapPolygonPts.slice(),
+      mapsLink: $('mapLinkInput').value.trim()
+    };
+    // Se non c'è marker ma c'è un poligono, usa il centro del poligono per il link
+    if(geo.lat == null && mapPolygonPts.length >= 3){
+      const c = L.latLngBounds(mapPolygonPts).getCenter();
+      geo.lat = c.lat; geo.lng = c.lng;
+      if(!geo.mapsLink) geo.mapsLink = `https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
+    }
+    activeCampoBlock.dataset.geo = JSON.stringify(geo);
+    // Area disegnata → compila gli ettari
+    if(mapPolygonPts.length >= 3){
+      const ha = polygonAreaHa(mapPolygonPts);
+      activeCampoBlock.querySelector('.campo-ettari').value = ha.toFixed(2);
+    }
+    // Aggiorna il link visibile nella riga
+    const linkDiv = activeCampoBlock.querySelector('.campo-geo-link');
+    linkDiv.innerHTML = geo.mapsLink ? `<a href="${escapeHtml(geo.mapsLink)}" target="_blank" rel="noopener">Apri in Google Maps &#8599;</a>` : '';
+    closeModal('modalMappa');
+    showToast('Posizione salvata \u2014 ricorda di salvare il cliente');
+  });
+
+  // ---------- Init ----------
+  async function init(){
+    $('clientList').innerHTML = '<div class="loading-msg">Caricamento dati...</div>';
+    await loadData();
+    renderClientList();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
